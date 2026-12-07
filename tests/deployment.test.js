@@ -20,6 +20,7 @@ test('hosting and preview share strict headers and route the complete callable A
   assert.deepEqual(shared, securityHeaders());
   const policy = shared['Content-Security-Policy'];
   assert.match(policy, /script-src 'self';/);
+  assert.match(policy, /worker-src 'self' blob:;/);
   assert.doesNotMatch(policy, /localhost|127\.0\.0\.1|https:\/\/\*/);
   assert.match(policy, /frame-ancestors 'none'/);
   assert.deepEqual(firebase.hosting.rewrites.filter(route => !route.function), [{ source: '/health', destination: '/health.json' }]);

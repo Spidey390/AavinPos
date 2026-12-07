@@ -31,9 +31,9 @@ export default function StaffActivityView({ report, loading, error, start, end, 
           <input type="date" required value={end} onChange={event => onEndChange(event.target.value)}
             className="mt-1 min-h-11 w-full min-w-0 rounded-lg border border-slate-600 bg-[#121620] px-3 py-2 text-white [color-scheme:dark]" />
         </label>}
-        <button type="submit" disabled={loading} className="min-h-11 rounded-lg bg-orange-700 px-4 py-2 text-sm font-semibold text-white hover:bg-orange-600 disabled:opacity-60">
-          {loading ? 'Loading…' : rangeMode ? 'Apply / Refresh' : 'Refresh'}
-        </button>
+        {rangeMode && <button type="submit" disabled={loading} className="min-h-11 rounded-lg bg-orange-700 px-4 py-2 text-sm font-semibold text-white hover:bg-orange-600 disabled:opacity-60">
+          {loading ? 'Loading…' : 'Apply'}
+        </button>}
         {rangeMode && <button type="button" onClick={onToday} disabled={loading} className="min-h-11 rounded-lg border border-slate-600 px-4 py-2 text-sm font-semibold text-slate-100 hover:bg-slate-800 disabled:opacity-60">Today</button>}
         <button type="button" onClick={onRangeChange} aria-pressed={Boolean(rangeMode)} disabled={loading} className="min-h-11 rounded-lg px-3 py-2 text-sm text-slate-300 underline underline-offset-4 hover:text-white disabled:opacity-60">{rangeMode ? 'Single day' : 'Date range'}</button>
       </form>

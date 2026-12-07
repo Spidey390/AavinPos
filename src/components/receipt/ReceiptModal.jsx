@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { createPortal } from 'react-dom';
 import Dialog from '../layout/Dialog';
 import { X, Printer } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
@@ -19,12 +20,12 @@ export default function ReceiptModal() {
   const isNarrowPaper = settings.defaultThermalSize?.startsWith('58mm');
   const paperWidth = isNarrowPaper ? '58mm' : '80mm';
 
-  return (
+  return createPortal(
     <>
-      <Dialog label="Invoice and print preview" onClose={closeModal}>
-        <div className="bg-[#181e28] border border-[#2b3547] rounded-2xl w-full max-w-2xl overflow-hidden shadow-2xl flex flex-col my-auto max-h-[95dvh]">
+      <Dialog label="Invoice and print preview" onClose={closeModal} className="receipt-dialog items-center justify-center p-3 sm:p-4">
+        <div className="bg-[#181e28] border border-[#2b3547] rounded-2xl w-full max-w-2xl overflow-hidden shadow-2xl flex flex-col my-auto max-h-[95dvh] print:contents">
           {/* Header */}
-          <div className="flex shrink-0 items-center justify-between gap-2 border-b border-[#232b3a] bg-[#141924] p-4">
+          <div className="flex shrink-0 items-center justify-between gap-2 border-b border-[#232b3a] bg-[#141924] p-4 print:hidden">
             <div className="flex min-w-0 items-center gap-2.5">
               <div className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-orange-500/30 bg-orange-500/10 text-orange-400">
                 <Printer className="w-4 h-4" />
@@ -52,7 +53,7 @@ export default function ReceiptModal() {
           </div>
 
           {/* Receipt Paper Area */}
-          <div className="flex min-h-0 flex-1 items-start justify-center overflow-auto bg-[#0c0f15] p-3 sm:p-6">
+          <div className="flex min-h-0 flex-1 items-start justify-center overflow-auto bg-[#0c0f15] p-3 sm:p-6 print:contents">
             {/* Printable Container */}
             <div
               id="printable-receipt" style={{ '--paper-width': paperWidth }}
@@ -180,7 +181,7 @@ export default function ReceiptModal() {
           </div>
 
           {/* Modal Footer */}
-          <footer className="flex shrink-0 flex-wrap items-center gap-2 border-t border-[#232b3a] bg-[#141924] p-3 text-sm">
+          <footer className="flex shrink-0 flex-wrap items-center gap-2 border-t border-[#232b3a] bg-[#141924] p-3 text-sm print:hidden">
             {canRefundFromHistory && (
               <button type="button" onClick={() => setShowRefund(true)}
                 className="min-h-11 rounded-lg border border-rose-700 px-3 font-semibold text-rose-200 hover:bg-rose-500/10 md:hidden">
@@ -195,6 +196,7 @@ export default function ReceiptModal() {
         </div>
       </Dialog>
       {showRefund && <RefundDialog order={order} onClose={() => setShowRefund(false)} />}
-    </>
+    </>,
+    document.body
   );
 }

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { calculateBill, validateTender, validateCheckoutOrder } from '../src/domain/billing.js';
+import { isCartQuantity, MAX_CART_QUANTITY, setItemQuantity } from '../src/domain/cart.js';
 import { businessDate, dateRange, inRange } from '../src/domain/dates.js';
 import { normalizePhone, canBillToAccount, formatAccountStatement } from '../src/domain/customers.js';
 import { canOpen, homeView } from '../src/domain/access.js';
@@ -45,6 +46,25 @@ test('custom discounts recalculate in paise and cannot exceed the current subtot
     { subtotal: 180, discount: 180, total: 0 });
   assert.deepEqual(calculateBill([{ price: 180, quantity: 1 }], 100),
     { subtotal: 180, discount: 180, total: 0 });
+});
+
+test('manual cart quantities preserve other lines and recalculate percentage and fixed discounts', () => {
+  const items = [{ id: 'milk', price: 25, quantity: 2, variant: 'Large', addons: ['Extra'] }, { id: 'tea', price: 10, quantity: 1 }];
+  for (const quantity of [1, 10, 25, 100, MAX_CART_QUANTITY]) {
+    const next = setItemQuantity(items, 'milk', quantity);
+    assert.equal(next[0].quantity, quantity);
+    assert.equal(next[0].variant, 'Large');
+    assert.deepEqual(next[0].addons, ['Extra']);
+    assert.equal(next[1], items[1]);
+    const subtotal = 25 * quantity + 10;
+    assert.deepEqual(calculateBill(next, 10), { subtotal, discount: subtotal / 10, total: subtotal * 0.9 });
+    assert.deepEqual(calculateBill(next, 0, 5), { subtotal, discount: 5, total: subtotal - 5 });
+  }
+  assert.equal(items[0].quantity, 2);
+  for (const value of [0, -1, 1.5, NaN, Infinity, MAX_CART_QUANTITY + 1, '25', '', null, undefined]) {
+    assert.equal(isCartQuantity(value), false);
+    assert.equal(setItemQuantity(items, 'milk', value), items);
+  }
 });
 
 test('legacy reservations count as available unless they have an active order', () => {

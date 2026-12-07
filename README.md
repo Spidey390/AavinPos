@@ -1,10 +1,10 @@
 # Aavin POS
 
-React/Vite POS with Firebase Authentication, Firestore and a trusted Node financial backend. The selected free route uses **Render Free + Firebase Spark**, serving the browser and authenticated callable API from one web service. Read [FREE_HOSTING.md](FREE_HOSTING.md) for setup and [PRODUCTION_AUDIT.md](PRODUCTION_AUDIT.md) for security findings. The optional Cloud Functions target is retained.
+React/Vite POS with Firebase Authentication, Firestore and a trusted financial backend. The selected route uses **Firebase Blaze, Cloud Functions and Firebase Hosting**, serving the browser and authenticated callable API at `https://aavin-81398.web.app`. Read [FIREBASE_HOSTING.md](FIREBASE_HOSTING.md) for deployment and [PRODUCTION_AUDIT.md](PRODUCTION_AUDIT.md) for security findings. The earlier Render alternative remains documented in [FREE_HOSTING.md](FREE_HOSTING.md).
 
 ## Setup and verification
 
-Use Node 24+ for root tooling and Java 21+ for the Firestore emulator. The standalone Render host uses Node 24; the optional Functions target uses Node 22.
+Use Node 24+ for root tooling and Java 21+ for the Firestore emulator. Cloud Functions uses Node 22 in `asia-south1` (Mumbai). The optional standalone host uses Node 24.
 
 ```sh
 npm ci
@@ -51,18 +51,18 @@ The owner-only API uses a read-only transaction, bounded date queries and projec
 
 Recorded sales, expenses and attendance remain visible before financial migration; cash amounts are withheld as **Setup required**, never guessed as zero. Missing payment-history indexes also withhold cash totals until the index is ready. Checkout and payment recording require a ready financial schema, initialized automatically for a new workspace or supplied by the reviewed migration for retained legacy data. For `aavin-81398`, the owner separately approved publishing the cash-report payment index after discarding test business data; the fresh workspace is ready without legacy migration.
 
-## Free hosting and migration
+## Firebase hosting and deployment
 
-Follow [FREE_HOSTING.md](FREE_HOSTING.md). The `render.yaml` Blueprint selects the Free plan, Node 24, Singapore, `/health`, and manual future deployments. Both browser and API use the Render origin; there is no need to change Firebase to Blaze or deploy Cloud Functions. A dedicated administrator-approved service-account Secret File is required. Its key never belongs in browser variables or the repository.
+Follow [FIREBASE_HOSTING.md](FIREBASE_HOSTING.md). Blaze was enabled by the owner on project `aavin-81398`. Hosting rewrites all nine `/api/*` endpoints to authenticated Cloud Functions in Mumbai. The keyless `aavin-pos-functions` runtime identity has Cloud Datastore User access. Refunds remain disabled; functions scale to zero with a maximum of ten instances per function.
 
 Run `npm run build` then `npm run preview` for the Vite production preview, including the protected local API. `npm start` runs the standalone host used by Render. Both bind loopback locally and can use administrator ADC credentials. Copy `server.env.example` to ignored `server.env` and set the intended project. Both production preview modes reject browser builds for the wrong project or with emulators enabled. Hosted startup requires the Render secret file and rejects wrong projects, emulator settings and mismatched builds.
 
-`npm run deploy` and `deploy:all` stop with free-hosting guidance; `npm run deploy:rules -- --project PROJECT_ID` publishes rules only. Future rules changes and any migration of retained legacy data remain maintenance-window operations. The owner-approved test reset initialized a fresh, empty workspace while retaining operator sign-in access. No legacy migration is needed for that workspace. The payment-history index and, after separate approval, the reviewed security rules were published; no application deployment, credential upload or legacy-data migration was performed.
+`npm run deploy -- --project aavin-81398` builds and publishes Functions and Hosting. `npm run deploy:backend -- --project aavin-81398` publishes Functions only. `deploy:all` also publishes Firestore rules/indexes; `deploy:rules` publishes rules only. The existing workspace has financial schema 2 with status `ready`, and the payment-history index is ready. No legacy migration or test-data reset is needed for this backend deployment.
 
 A read-only, type-preserving local backup/verification CLI is available at `functions/scripts/backup-firestore.js` for Spark. Follow its maintenance, privacy and restoration-review instructions in the hosting guide. It is not a managed Firestore export and excludes Auth/rules/indexes/IAM. The existing embedded history may already be incomplete; reconcile older records before accepting statements.
 
-Render explicitly advises against production use of its free instances: they sleep after inactivity and have suspension/usage limits. This route is prepared for free preview/staging; uninterrupted production billing still needs a suitable availability/recovery arrangement. Keep refunds disabled in both browser and backend.
+The earlier Render Free route remains an alternative in [FREE_HOSTING.md](FREE_HOSTING.md). It is no longer the selected deployment. Keep refunds disabled in both browser and backend.
 
 Create the first owner Auth user and `operators/{uid}` through a trusted Firebase administrator. Restrict API keys/domains, review owner grants, backups and monitoring, and test signed-in flows on staging. Physical printer and bank-transfer behavior requires operator validation.
 
-The original Firebase deployment configuration remains for an optional future Blaze rollout. It is not the selected free route. The app uses hash navigation, a real 404 page and HTTP security headers.
+The app uses hash navigation, a real 404 page and HTTP security headers. Windows counter setup can use the same Firebase Hosting origin; physical Windows/printer and recovery acceptance remain separate checks.

@@ -24,6 +24,8 @@ import FilterDialog from '../layout/FilterDialog';
 import CustomerSelectModal from './CustomerSelectModal';
 import CustomItemDialog from './CustomItemDialog';
 import DiscountDialog from './DiscountDialog';
+import CartQuantityInput from './CartQuantityInput';
+import { MAX_CART_QUANTITY } from '../../domain/cart';
 import { matchesProductSearch } from '../../domain/products';
 
 const allItems = 'All Items';
@@ -33,12 +35,13 @@ const cartAction = 'flex min-h-11 min-w-0 items-center gap-1.5 rounded-xl border
 
 export default function PosTerminal() {
   const {
-    products, settings, isDraftSaving,
+    products, settings, isDraftSaving, isQuantitySaving,
     categories,
     cart,
     addToCart,
     addCustomCartItem,
     updateCartQuantity,
+    setCartItemQuantity,
     removeCartItem,
     updateCartItemNote,
     clearCart,
@@ -281,11 +284,11 @@ export default function PosTerminal() {
                   >
                     <Minus className="w-3 h-3" />
                   </button>
-                  <span className="text-xs font-bold text-white min-w-[14px] text-center font-mono">
-                    {item.quantity}
-                  </span>
+                  <CartQuantityInput quantity={item.quantity} name={item.name}
+                    disabled={isDraftSaving && !isQuantitySaving}
+                    onChange={quantity => setCartItemQuantity(item.id, quantity)} />
                   <button
-                    aria-label={`Add one ${item.name}`} disabled={isDraftSaving} onClick={() => updateCartQuantity(item.id, 1)}
+                    aria-label={`Add one ${item.name}`} disabled={isDraftSaving || item.quantity >= MAX_CART_QUANTITY} onClick={() => updateCartQuantity(item.id, 1)}
                     className="w-5 h-5 rounded flex items-center justify-center text-slate-400 hover:text-white"
                   >
                     <Plus className="w-3 h-3" />

@@ -60,9 +60,6 @@
   body * { visibility: hidden; }
   #printable-receipt, #printable-receipt *, #printable-report, #printable-report * { visibility: visible; }
   #printable-receipt, #printable-report {
-    position: absolute;
-    left: 0;
-    top: 0;
     margin: 0;
     color: #111827 !important;
     box-shadow: none !important;
@@ -70,8 +67,11 @@
   }
   .app-dialog[open] { position: absolute; display: block; padding: 0; }
   .app-dialog::backdrop { display: none; }
+  /* Remove the workspace from pagination while the receipt dialog is open. */
+  body:has(> .receipt-dialog[open]) > :not(.receipt-dialog) { display: none; }
+  .receipt-dialog[open] { position: static; }
   #printable-receipt { width: var(--paper-width); max-width: 100%; padding: 3mm; border: none; }
-  #printable-report { width: 100%; max-width: none; }
+  #printable-report { position: absolute; top: 0; left: 0; width: 100%; max-width: none; }
   #printable-report * {
     color: #111827 !important;
     background: transparent !important;

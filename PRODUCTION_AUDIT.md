@@ -1,4 +1,16 @@
-# Production security audit follow-up — 27 November 2026
+# Firebase Blaze deployment — 6 December 2026
+
+The owner confirmed the Blaze upgrade and requested the Firebase backend setup. Billing was verified enabled on `aavin-81398`. All nine second-generation Node 22 callable functions are now **ACTIVE** in `asia-south1`, and Firebase Hosting was released at **https://aavin-81398.web.app**. See [FIREBASE_HOSTING.md](FIREBASE_HOSTING.md) for the current configuration and deployment commands. The earlier Spark/Render and undeployed-status entries below are historical.
+
+The new keyless runtime account, `aavin-pos-functions@aavin-81398.iam.gserviceaccount.com`, has only `roles/datastore.user` at project level, with no user-managed keys. Each function has minimum 0 / maximum 10 instances, and the deployed refund flag is `false`. Exact HTTPS CORS origins cover the two default Hosting domains, already present in Authentication's authorized domains. Required build/runtime APIs and managed service identities were provisioned. Artifact Registry cleanup is active for images older than seven days.
+
+Verification: lint, all **106 tests** (43 root, 20 backend, 43 Firestore/rules/callable emulator tests), production build and credential scanning pass. Compatible lockfile updates patched `websocket-driver`, `cross-spawn` and `minimatch`. Both `npm audit --omit=dev` and the complete Functions dependency audit report **zero vulnerabilities**. The full root audit still reports **11 desktop build-tool findings (10 moderate, 1 high)** involving `glob`/`tar` and the Electron packaging dependency tree; `npm run verify` therefore still stops at that full audit. No forced desktop dependency downgrade or unrelated major upgrade was applied.
+
+Live checks verified the exact deployed `index.html`, project/build metadata, Hosting health, 404 behavior, security headers (including Hosting's stronger HSTS), all nine callable routes returning HTTP 401 / `UNAUTHENTICATED` for anonymous requests, and approved/foreign CORS behavior. Cloud metadata independently confirmed all nine runtime identities, ACTIVE states, Node 22, scaling limits and disabled refunds. The active workspace was checked read-only: financial schema 2 is ready, and the payment-history index is READY. No business records, operator profiles, Auth accounts, Firestore rules or indexes were changed by this deployment.
+
+Signed-in live checkout/payment/report acceptance, backup restoration and physical Windows/printer checks were not performed. Emulator accounting/security coverage and deployed transport checks do not replace those operator checks.
+
+# Historical production security audit follow-up — 27 November 2026
 
 All four approved code blockers are resolved on `prod-hardening`. No Functions deployment, Hosting deployment, paid-plan activation or legacy-data migration was performed. The owner subsequently authorized deleting the test business records, initializing a fresh workspace, publishing the payment-history index and, after a separate attendance/security review, publishing the reviewed Firestore rules. The fresh workspace needs no legacy-data migration; production cutover still requires the host configuration and acceptance below.
 

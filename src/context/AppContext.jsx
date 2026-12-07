@@ -4,6 +4,7 @@ import confetti from 'canvas-confetti';
 import { initialSettings } from '../data/initialData';
 import { playSound } from '../utils/audio';
 import { calculateBill, isMoney, roundMoney, validateTender } from '../domain/billing';
+import { isCartQuantity, MAX_CART_QUANTITY, setItemQuantity } from '../domain/cart';
 import { normalizePhone } from '../domain/customers';
 import { categoryKey, mergeSavedCategories, removeSavedCategory } from '../domain/categories';
 import { addonNameKey, mergeSavedAddons, removeSavedAddon } from '../domain/addons';
@@ -127,7 +128,11 @@ export function AppProvider({ children, operator, signOut }) {
   const paymentLock = useRef(false);
   const draftLock = useRef(false);
   const [isDraftSaving, setIsDraftSaving] = useState(false);
-  const selectedTable = tables.find(table => table.id === selectedTableId) || null;
+  const quantitySave = useRef(null);
+  const [quantityDraft, setQuantityDraft] = useState(null);
+  const storedTable = tables.find(table => table.id === selectedTableId) || null;
+  const selectedTable = storedTable && quantityDraft?.workspace === workspace && quantityDraft.tableId === storedTable.id
+    ? { ...storedTable, activeOrder: quantityDraft.draft } : storedTable;
   const draft = (selectedTable ? selectedTable.activeOrder : counterDrafts[orderChannel]) || emptyDraft;
   const cart = draft.items;
   const draftVersion = draftRevision(draft);
@@ -139,6 +144,16 @@ export function AppProvider({ children, operator, signOut }) {
   const discountPercent = draft.discountPercent || 0;
   const fixedDiscount = draft.fixedDiscount || 0;
   const bill = calculateBill(cart, discountPercent, fixedDiscount);
+
+  useEffect(() => {
+    if (!quantityDraft || quantitySave.current) return;
+    const table = tables.find(row => row.id === quantityDraft.tableId);
+    // Retain the latest typed quantity until the table listener catches up. A newer
+    // revision from another cashier must still replace our completed edit.
+    if (quantityDraft.workspace !== workspace || !table || !quantityDraft.staleRevisions.includes(draftRevision(table.activeOrder))) {
+      setQuantityDraft(null);
+    }
+  }, [tables, workspace, quantityDraft]);
 
   useEffect(() => {
     let running = true;
@@ -312,6 +327,10 @@ export function AppProvider({ children, operator, signOut }) {
       item.price === price && item.note === note &&
       JSON.stringify([...(item.addons ?? [])].sort()) === JSON.stringify([...addonNames].sort())
     );
+    if (existing?.quantity >= MAX_CART_QUANTITY) {
+      showToast(`An item can have at most ${MAX_CART_QUANTITY} units per bill.`, 'warning');
+      return Promise.resolve(false);
+    }
     const items = existing
       ? cart.map(item => item.id === existing.id ? { ...item, quantity: item.quantity + 1 } : item)
       : [...cart, {
@@ -335,7 +354,7 @@ export function AppProvider({ children, operator, signOut }) {
   }
 
   const adjustQuantity = (items, id, delta) => items
-    .map(item => item.id === id ? { ...item, quantity: item.quantity + delta } : item)
+    .map(item => item.id === id ? { ...item, quantity: Math.min(MAX_CART_QUANTITY, item.quantity + delta) } : item)
     .filter(item => item.quantity > 0);
   const removeItem = (items, id) => items.filter(item => item.id !== id);
   const tableById = id => tables.find(row => row.id === id);
@@ -343,6 +362,49 @@ export function AppProvider({ children, operator, signOut }) {
   function editTableItems(id, transform) {
     const table = tableById(id);
     if (table) return editItems(table, transform);
+  }
+
+  function setCartItemQuantity(id, quantity) {
+    if (!isCartQuantity(quantity) || isOwner || paymentLock.current) return Promise.resolve(false);
+    if (!selectedTable) return editItems(null, items => setItemQuantity(items, id, quantity));
+
+    const pending = quantitySave.current;
+    if (draftLock.current && (!pending || pending.tableId !== selectedTable.id)) return Promise.resolve(false);
+    const current = pending?.latest || selectedTable.activeOrder || emptyDraft;
+    const item = current.items.find(row => row.id === id);
+    if (!item) return Promise.resolve(false);
+    if (item.quantity === quantity) return pending?.promise || Promise.resolve(true);
+    const next = buildDraft(current, { items: setItemQuantity(current.items, id, quantity) });
+    const save = pending || {
+      workspace, tableId: selectedTable.id, expectedRevision: draftRevision(current), staleRevisions: [draftRevision(current)]
+    };
+    save.latest = next;
+    setQuantityDraft({ workspace, tableId: save.tableId, draft: next, staleRevisions: [...save.staleRevisions] });
+    if (pending) return pending.promise;
+
+    quantitySave.current = save;
+    draftLock.current = true;
+    setIsDraftSaving(true);
+    save.promise = (async () => {
+      try {
+        while (true) {
+          const writing = save.latest;
+          const saved = await commit(() => saveTableDraft(save.workspace, save.tableId, save.expectedRevision, writing));
+          if (!saved) { setQuantityDraft(null); return false; }
+          save.expectedRevision = draftRevision(writing);
+          if (save.latest === writing) {
+            setQuantityDraft({ workspace: save.workspace, tableId: save.tableId, draft: writing, staleRevisions: [...save.staleRevisions] });
+            return true;
+          }
+          save.staleRevisions.push(save.expectedRevision);
+        }
+      } finally {
+        quantitySave.current = null;
+        draftLock.current = false;
+        setIsDraftSaving(false);
+      }
+    })();
+    return save.promise;
   }
 
   async function clearCart() {
@@ -582,6 +644,7 @@ export function AppProvider({ children, operator, signOut }) {
       cart, addToCart, addCustomCartItem, clearCart, orderChannel, setOrderChannel, selectedTable, setSelectedTable: selectTable,
       selectedCustomer, setCartCustomer, discountPercent, fixedDiscount, setCartDiscount,
       updateCartQuantity: (id, delta) => editItems(selectedTable, items => adjustQuantity(items, id, delta)),
+      setCartItemQuantity, isQuantitySaving: Boolean(quantitySave.current),
       removeCartItem: id => editItems(selectedTable, items => removeItem(items, id)),
       updateCartItemNote: (id, note) => editItems(selectedTable,
         items => items.map(item => item.id === id ? { ...item, note } : item)),

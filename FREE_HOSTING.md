@@ -1,5 +1,7 @@
 # Free hosted setup: Render + Firebase Spark
 
+> Historical alternative: on 6 December 2026 the owner upgraded `aavin-81398` to Blaze and selected Firebase Cloud Functions + Hosting. Use [FIREBASE_HOSTING.md](FIREBASE_HOSTING.md) for the current setup. The Render instructions and deployment-status statements below describe the earlier Spark route. The npm deployment commands now publish Firebase resources.
+
 The selected free route runs one Node web service on Render. It serves the production React build and the authenticated `/api/*` financial endpoints together. Firebase stays on Spark for Authentication and Firestore; no Firebase Functions deployment or Blaze upgrade is required. The financial transaction engine and deny-direct-write rules are unchanged. Refunds remain disabled.
 
 This is a **free preview/staging setup**, not an always-available production commitment. Render explicitly advises against using free instances for production: they sleep after 15 idle minutes, take about a minute to wake, and may be suspended when free allowances are exhausted. Firestore and Auth also have free-plan quotas. Keep the Render service on **Free**, use no paid database/disk/add-ons, and avoid adding a payment method if you require suspension rather than overage billing. See [Render free limits](https://render.com/docs/free) and [Firebase pricing](https://firebase.google.com/pricing).
